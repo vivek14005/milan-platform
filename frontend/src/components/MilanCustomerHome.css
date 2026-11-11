@@ -2453,3 +2453,499 @@
     display: inline-flex;
   }
 }
+
+/* =========================================================
+   MILAN AI VENDOR RECOMMENDATIONS
+========================================================= */
+
+.milan-vendor-grid article {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.milan-vendor-grid article:hover {
+  transform: translateY(-5px);
+  border-color: rgba(185, 138, 66, 0.55);
+  box-shadow: 0 20px 45px rgba(72, 25, 43, 0.1);
+}
+
+.milan-vendor-grid article>.milan-ai-match {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 15px;
+  padding: 12px 14px;
+  border: 1px solid rgba(185, 138, 66, 0.36);
+  border-radius: 12px;
+  background:
+    linear-gradient(135deg,
+      #fff8e9,
+      #fffdf8);
+}
+
+.milan-ai-match strong {
+  color: var(--mi-wine);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.milan-ai-match span {
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: var(--mi-wine);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.milan-vendor-grid article>.milan-ai-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 11px;
+}
+
+.milan-ai-reasons small {
+  min-height: 0;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: #f5eee3;
+  color: #725536;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.milan-vendor-grid article>p.milan-ai-rating {
+  margin: 11px 0 5px;
+  color: #a56d16;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.milan-vendor-grid article>p.milan-ai-price {
+  margin: 0 0 14px;
+  color: var(--mi-wine);
+  font-size: 14px;
+  font-weight: 800;
+}
+
+@media (max-width: 600px) {
+  .milan-vendor-grid article>.milan-ai-match {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .milan-ai-match strong {
+    font-size: 16px;
+  }
+}
+
+/* Budget field layout */
+
+.milan-site .milan-location-panel {
+  grid-template-columns:
+    minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.milan-site .milan-location-panel input {
+  width: 100%;
+  min-height: 34px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--mi-ink);
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.milan-site .milan-location-panel input::placeholder {
+  color: #9a858b;
+  opacity: 1;
+}
+
+@media (max-width: 850px) {
+  .milan-site .milan-location-panel {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .milan-site .milan-explore {
+    min-height: 64px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 560px) {
+  .milan-site .milan-location-panel {
+    grid-template-columns: 1fr;
+  }
+
+  .milan-site .milan-location-panel>label {
+    border-right: 0;
+    border-bottom: 1px solid var(--mi-line);
+  }
+}
+
+/* =========================================
+   MILAN — PREMIUM EMPTY VENDOR STATE
+========================================= */
+
+.milan-result-message {
+  width: 100%;
+}
+
+.milan-no-vendors {
+  position: relative;
+  width: min(100% - 32px, 780px);
+  margin: 32px auto;
+  padding: 42px 36px 38px;
+  overflow: hidden;
+  text-align: center;
+  background:
+    radial-gradient(circle at 50% 0%,
+      rgba(226, 178, 133, 0.15),
+      transparent 55%),
+    linear-gradient(145deg, #fffdf9, #fff7f8);
+  border: 1px solid #ead8d7;
+  border-radius: 22px;
+  box-shadow:
+    0 14px 40px rgba(75, 42, 54, 0.07),
+    0 3px 10px rgba(75, 42, 54, 0.03);
+}
+
+/* Decorative top line */
+.milan-no-vendors::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 20%;
+  width: 60%;
+  height: 3px;
+  border-radius: 0 0 10px 10px;
+  background: linear-gradient(90deg,
+      transparent,
+      #c98b62,
+      #cc2f65,
+      #c98b62,
+      transparent);
+}
+
+/* Decorative background circle */
+.milan-no-vendors::after {
+  content: "";
+  position: absolute;
+  top: -65px;
+  right: -55px;
+  width: 170px;
+  height: 170px;
+  border: 1px solid rgba(204, 47, 101, 0.08);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.milan-no-vendors h3 {
+  position: relative;
+  margin: 0 0 14px;
+  color: #492c3b;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(25px, 3vw, 34px);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.5px;
+}
+
+.milan-no-vendors>p {
+  max-width: 570px;
+  margin: 10px auto;
+  color: #786875;
+  font-size: 15px;
+  line-height: 1.85;
+}
+
+.milan-no-vendors h4 {
+  margin: 28px 0 8px;
+  color: #a52a56;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.milan-vendor-login-cta,
+.milan-no-vendors button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 48px;
+  margin-top: 20px;
+  padding: 13px 26px;
+  border: 1px solid #b72455;
+  border-radius: 30px;
+  background: linear-gradient(135deg, #d83b70, #a91f50);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  box-shadow: 0 7px 18px rgba(169, 31, 80, 0.2);
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    background 0.25s ease;
+}
+
+.milan-vendor-login-cta:hover,
+.milan-no-vendors button:hover {
+  transform: translateY(-2px);
+  background: linear-gradient(135deg, #bc2b60, #89173f);
+  box-shadow: 0 11px 24px rgba(169, 31, 80, 0.27);
+}
+
+.milan-vendor-login-cta:focus-visible,
+.milan-no-vendors button:focus-visible {
+  outline: 3px solid rgba(204, 47, 101, 0.35);
+  outline-offset: 4px;
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+  .milan-no-vendors {
+    width: calc(100% - 24px);
+    margin: 22px auto;
+    padding: 34px 20px 30px;
+    border-radius: 18px;
+  }
+
+  .milan-no-vendors h3 {
+    font-size: 26px;
+  }
+
+  .milan-no-vendors>p {
+    font-size: 14px;
+    line-height: 1.75;
+  }
+
+  .milan-no-vendors h4 {
+    font-size: 16px;
+  }
+
+  .milan-vendor-login-cta,
+  .milan-no-vendors button {
+    width: 100%;
+    max-width: 300px;
+    padding: 13px 18px;
+  }
+}
+
+/* =====================================
+   MILAN AI MATCH BREAKDOWN POPUP
+===================================== */
+
+.milan-match-trigger {
+  border: none;
+  border-radius: 30px;
+  padding: 7px 12px;
+  background: var(--mi-wine);
+  color: white;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.milan-match-trigger:hover {
+  background: var(--mi-dark);
+}
+
+.milan-match-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(35, 13, 23, 0.45);
+
+  /* Background blur removed */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.milan-match-modal {
+  position: relative;
+  z-index: 100000;
+  width: 100%;
+  max-width: 480px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 30px;
+  border: 1px solid rgba(185, 138, 66, 0.4);
+  border-radius: 22px;
+  background: var(--mi-paper);
+  color: var(--mi-ink);
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.25);
+}
+
+.milan-match-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 85vh;
+  overflow-y: auto;
+  padding: 30px;
+  border: 1px solid rgba(185, 138, 66, 0.4);
+  border-radius: 22px;
+  background: var(--mi-paper);
+  color: var(--mi-ink);
+  box-shadow: 0 25px 80px rgba(0, 0, 0, 0.25);
+}
+
+.milan-match-close {
+  position: absolute;
+  top: 14px;
+  right: 17px;
+  border: 0;
+  background: transparent;
+  color: var(--mi-wine);
+  font-size: 29px;
+  cursor: pointer;
+}
+
+.milan-match-eyebrow {
+  color: var(--mi-gold);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2px;
+}
+
+.milan-match-modal h2 {
+  max-width: 340px;
+  margin: 10px 0 20px;
+  color: var(--mi-wine);
+  font-family: Georgia, serif;
+  font-size: 25px;
+  line-height: 1.25;
+}
+
+.milan-match-score {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 17px;
+  border: 1px solid rgba(185, 138, 66, 0.35);
+  border-radius: 15px;
+  background: #fff8e9;
+}
+
+.milan-match-score strong {
+  color: var(--mi-wine);
+  font-size: 37px;
+  font-weight: 900;
+}
+
+.milan-match-score span {
+  color: #725536;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.milan-match-vendor {
+  margin: 15px 0 22px;
+  font-weight: 800;
+}
+
+.milan-match-breakdown h3,
+.milan-match-reasons h3 {
+  margin-bottom: 12px;
+  color: var(--mi-wine);
+  font-size: 14px;
+}
+
+.milan-match-breakdown-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--mi-line);
+  font-size: 13px;
+}
+
+.milan-match-breakdown-item strong {
+  color: var(--mi-wine);
+  white-space: nowrap;
+}
+
+.milan-match-no-breakdown {
+  padding: 12px;
+  border-radius: 10px;
+  background: #f5eee3;
+  color: var(--mi-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.milan-match-reasons {
+  margin-top: 22px;
+}
+
+.milan-match-reasons p {
+  margin: 9px 0;
+  color: var(--mi-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.milan-match-done {
+  width: 100%;
+  margin-top: 22px;
+  padding: 13px;
+  border: none;
+  border-radius: 10px;
+  background: var(--mi-wine);
+  color: white;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+@media (max-width: 600px) {
+  .milan-match-overlay {
+    padding: 12px;
+    align-items: center;
+  }
+
+  .milan-match-modal {
+    width: 100%;
+    max-width: 430px;
+    max-height: 82dvh;
+    padding: 23px 18px;
+    border-radius: 18px;
+  }
+
+  .milan-match-modal h2 {
+    font-size: 22px;
+  }
+
+  .milan-match-score strong {
+    font-size: 32px;
+  }
+
+  .milan-ai-match {
+    flex-wrap: wrap;
+  }
+}
+
+.milan-match-overlay {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(35, 13, 23, 0.25) !important;
+}

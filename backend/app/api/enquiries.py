@@ -1,3 +1,14 @@
+import json
+import logging
+import os
+from urllib.request import Request, urlopen
+
+from dotenv import load_dotenv
+from fastapi import BackgroundTasks
+
+load_dotenv()
+
+logger = logging.getLogger(__name__)
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
@@ -18,6 +29,33 @@ router = APIRouter(
     prefix="/enquiries",
     tags=["Enquiries"]
 )
+def send_enquiry_email(payload: dict):
+    webhook_url = os.getenv("N8N_ENQUIRY_WEBHOOK_URL")
+    secret = os.getenv("N8N_WEBHOOK_SECRET")
+
+    if not webhook_url or not secret:
+        logger.error("Milan enquiry email configuration is missing")
+        return
+
+    request = Request(
+        url=webhook_url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "Content-Type": "application/json",
+            "X-Milan-Secret": secret,
+        },
+        method="POST",
+    )
+
+    try:
+        with urlopen(request, timeout=10) as response:
+            response.read()
+    except Exception as exc:
+        logger.error(
+            "Email webhook failed for enquiry %s: %s",
+            payload.get("enquiry_id"),
+            type(exc).__name__,
+        )
 
 
 # =========================================================
@@ -62,10 +100,13 @@ def enquiry_response(enquiry: Enquiry):
 # CREATE CUSTOMER ENQUIRY
 # POST /enquiries
 # =========================================================
+ 
 
+ 
 @router.post("")
 def create_enquiry(
     enquiry: EnquiryCreate,
+    background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
@@ -192,18 +233,44 @@ def create_enquiry(
         notification_type="new_enquiry",
         is_read=False
     )
-
     db.add(vendor_notification)
 
     db.commit()
     db.refresh(new_enquiry)
 
+    vendor_account = (
+        db.query(User)
+        .filter(User.id == vendor.user_id)
+        .first()
+    )
+
+    if vendor_account and vendor_account.email:
+        email_payload = {
+            "enquiry_id": new_enquiry.id,
+            "vendor_email": vendor_account.email,
+            "vendor_name": vendor.business_name,
+            "service_name": vendor.category,
+            "package_name": new_enquiry.package_name or "Not selected",
+            "customer_name": new_enquiry.customer_name,
+            "phone": new_enquiry.phone,
+            "wedding_date": new_enquiry.wedding_date or "Not specified",
+            "message": new_enquiry.message or "No message",
+        }
+
+        background_tasks.add_task(
+            send_enquiry_email,
+            email_payload,
+        )
+    else:
+        logger.error(
+            "Vendor email missing for enquiry %s",
+            new_enquiry.id,
+        )
+
     return {
         "message": "Enquiry sent successfully",
         "enquiry": enquiry_response(new_enquiry)
     }
-
-
 # =========================================================
 # GET LOGGED-IN CUSTOMER ENQUIRIES
 # GET /enquiries/customer/me

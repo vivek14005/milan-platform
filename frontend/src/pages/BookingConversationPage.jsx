@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import "./BookingConversationPage.css";
-
+import BookingCancellationPanel from "./BookingCancellationPanel";
 const API_URL = "/api";
 
 const getToken = () =>
@@ -487,6 +487,12 @@ export default function BookingConversationPage() {
             </button>
           </div>
         )}
+        <BookingCancellationPanel
+          enquiryId={flow.enquiry.id}
+          bookingStatus={flow.enquiry.status}
+          participantRole={flow.participant_role}
+          onBookingUpdated={() => loadFlow({ silent: true })}
+        />
 
         <div className="milan-conversation-layout">
           <aside className="milan-conversation-sidebar">

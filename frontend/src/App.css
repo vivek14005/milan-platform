@@ -5385,3 +5385,215 @@ body,
     width: calc(100vw - 160px) !important;
   }
 }
+
+/* =====================================================
+   MILAN JOURNEY — MOBILE OVERFLOW FIX
+   Add at the VERY END of App.css
+===================================================== */
+
+.vendor-journey-section,
+.vendor-journey-section * {
+  box-sizing: border-box;
+}
+
+.vendor-journey-section {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+.vendor-journey-section>.container {
+  width: 100% !important;
+  max-width: 1250px !important;
+  min-width: 0 !important;
+}
+
+.vendor-journey-section>.container>div:nth-child(2) {
+  min-width: 0 !important;
+  width: 100% !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+.vendor-journey-section>.container>div:nth-child(2)>article {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow-wrap: anywhere;
+  transform: none !important;
+}
+
+.vendor-journey-section>.container>div:nth-child(2)>article>div,
+.vendor-journey-section>.container>div:nth-child(2)>article h3,
+.vendor-journey-section>.container>div:nth-child(2)>article p {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.vendor-journey-section>.container>div:nth-child(3) {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+
+.vendor-journey-section>.container>div:nth-child(3)>div:nth-child(2) {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+}
+
+@media (max-width: 620px) {
+  .vendor-journey-section {
+    padding: 55px 16px !important;
+  }
+
+  .vendor-journey-section>.container {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 24px !important;
+  }
+
+  .vendor-journey-section>.container>div:nth-child(2) {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 14px !important;
+  }
+
+  .vendor-journey-section>.container>div:nth-child(2)>article {
+    width: 100% !important;
+    min-height: 0 !important;
+    padding: 22px !important;
+  }
+
+  .vendor-journey-section>.container>div:nth-child(2)>article>div:nth-child(2) {
+    font-size: 40px !important;
+  }
+
+  .vendor-journey-section>.container>div:nth-child(3) {
+    padding: 22px 16px !important;
+  }
+
+  .vendor-journey-section>.container>div:nth-child(3)>div:nth-child(2) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+/* MILAN JOURNEY — MOBILE LAYOUT FIX */
+@media (max-width: 620px) {
+  .vendor-journey-section {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 48px 16px !important;
+    overflow-x: clip !important;
+  }
+
+  .vendor-journey-section>.container {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 24px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 auto !important;
+  }
+
+  .vendor-journey-section>.container>div {
+    position: relative !important;
+    inset: auto !important;
+    float: none !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Heading and description */
+  .vendor-journey-section>.container>div:first-child {
+    display: block !important;
+    text-align: left !important;
+    padding: 0 !important;
+  }
+
+  .vendor-journey-section>.container>div:first-child * {
+    max-width: 100% !important;
+    overflow-wrap: break-word !important;
+  }
+
+  .vendor-journey-section .section-heading {
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .vendor-journey-section .section-heading h2 {
+    font-size: clamp(38px, 10vw, 54px) !important;
+    line-height: 1.05 !important;
+    letter-spacing: -0.04em !important;
+    overflow-wrap: normal !important;
+  }
+
+  /* Four stats cards */
+  .vendor-journey-section>.container>div:nth-child(2) {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 16px !important;
+    padding: 0 !important;
+  }
+
+  .vendor-journey-section>.container>div:nth-child(2)>article {
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 22px !important;
+    transform: none !important;
+    box-sizing: border-box !important;
+    overflow-wrap: anywhere !important;
+  }
+
+  .vendor-journey-section>.container>div:nth-child(2)>article * {
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-wrap: anywhere;
+  }
+
+  /* Progress and milestones */
+  .vendor-journey-section>.container>div:nth-child(3) {
+    padding: 22px 16px !important;
+  }
+
+  .vendor-journey-section>.container>div:nth-child(3)>div:nth-child(2) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+
+
+
+.milan-logo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.milan-logo-name {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+}
+
+.milan-logo .milan-vendor-logo-dot {
+  font-size: 0.9em;
+}
+
+.milan-logo .milan-wedding-text {
+  display: inline-block;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+  white-space: nowrap;
+  opacity: 1;
+}

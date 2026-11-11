@@ -2,6 +2,7 @@ import "./App.css";
 import "./pages/VendorHomeTheme.css";
 import VendorPackagesPage from "./pages/VendorPackagesPage";
 import MilanVendorFront from "./pages/MilanVendorFront";
+import MyBookingsPage from "./pages/MyBookingsPage";
 import VendorClosing from "./pages/VendorClosing";
 import VendorProfileSetup from "./pages/VendorProfileSetup";
 import VendorDetails from "./pages/VendorDetailsPage";
@@ -9,7 +10,7 @@ import VendorVerification from "./pages/VendorVerification";
 import BookingConversationPage from "./pages/BookingConversationPage";
 import VendorDashboard from "./pages/VendorDashboard";
 import BookingReceiptPage from "./pages/BookingReceiptPage";
-
+import VendorCalendarPage from "./pages/VendorCalendarPage";
 
 import { useState, useEffect } from "react";
 import {
@@ -2098,18 +2099,12 @@ function App() {
       <header className="navbar">
 
         <div className="nav-container">
-
-
           {/* LOGO */}
-
-          <a
-            className="logo"
-            href="#home"
-          >
-            Milan{isVendor && <span className="milan-vendor-logo-dot">•</span>}
+          <a className="milan-logo" href="#home">
+            Milan
+            <span className="milan-vendor-logo-dot">•</span>
+            <span className="milan-wedding-text">Wedding</span>
           </a>
-
-
           {/* NAVIGATION */}
 
           <nav className="nav-links">
@@ -2128,6 +2123,10 @@ function App() {
 
                 <Link to="/vendor-packages">
                   Packages
+                </Link>
+
+                <Link to="/vendor-calendar">
+                  Calendar
                 </Link>
 
                 <Link to="/vendor-dashboard">
@@ -2502,6 +2501,20 @@ function App() {
                     >
                       👤 My Profile
                     </button>
+                    {["customer", "vendor"].includes(
+                      currentUser?.role?.toString().trim().toLowerCase()
+                    ) && (
+                        <button
+                          type="button"
+                          className="profile-menu-item"
+                          onClick={() => {
+                            setShowProfileMenu(false);
+                            navigate("/my-bookings");
+                          }}
+                        >
+                          📅 My Bookings
+                        </button>
+                      )}
 
                     {/* =================================================
                         DASHBOARD
@@ -2637,8 +2650,18 @@ function App() {
                   Your business is part of thousands of wedding moments. Here's how your Milan journey is growing.
                 </span>
               </div>
-
-              <div className="vendor-journey-stats" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "18px", marginBottom: "28px" }}>
+              <div
+                className="vendor-journey-stats"
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 220px), 1fr))",
+                  gap: "18px",
+                  marginBottom: "28px",
+                  width: "100%",
+                  maxWidth: "100%",
+                  boxSizing: "border-box",
+                }}
+              >
                 {[
                   { icon: "👀", label: "Profile Views", value: vendorJourneyStats.profileViews, help: "Couples who opened your profile" },
                   { icon: "❤️", label: "Profile Saves", value: vendorJourneyStats.profileSaves, help: "Couples who saved your profile" },
@@ -3869,13 +3892,14 @@ function App() {
                 <Link to="/vendor-dashboard">
                   Dashboard
                 </Link>
-
                 <a href="#services">
                   My Business
                 </a>
-
                 <Link to="/vendor-packages">
                   Packages
+                </Link>
+                <Link to="/vendor-calendar">
+                  Calendar
                 </Link>
 
                 <Link to="/vendor-dashboard">
@@ -3891,19 +3915,15 @@ function App() {
                 <a href="#home">
                   Home
                 </a>
-
                 <a href="#services">
                   Services
                 </a>
-
                 <a href="#vendors">
                   Vendors
                 </a>
-
                 <a href="#how-it-works">
                   How It Works
                 </a>
-
                 {currentUser?.role?.toLowerCase() === "customer" && (
                   <Link to="/saved-vendors">
                     Saved Vendors
@@ -3912,9 +3932,7 @@ function App() {
               </>
             )}
           </nav>
-
         </div>
-
         <div className="milan-premium-footer-bottom">
           <span>
             Made with ♡ for Indian weddings
@@ -3948,6 +3966,7 @@ function App() {
       onProfile={() => navigate("/profile")}
       onSavedVendors={() => navigate("/saved-vendors")}
       onRequestVendors={() => navigate("/customer-requests")}
+      onMyBookings={() => navigate("/my-bookings")}
       notifications={notifications}
       unreadNotificationCount={unreadNotificationCount}
       notificationsLoading={notificationsLoading}
@@ -3996,19 +4015,19 @@ function App() {
       onVendorDetails={(vendorId) => navigate(`/vendors/${vendorId}`)}
     />
   );
-
-
   /* =======================================================
      ROUTES
   ======================================================= */
-
   return (
     <Routes>
       <Route
         path="/booking-receipt/:enquiryId"
         element={isAdmin ? <AdminDashboard /> : <BookingReceiptPage />}
       />
-
+      <Route
+        path="/my-bookings"
+        element={isAdmin ? <AdminDashboard /> : <MyBookingsPage />}
+      />
       {/* ADMIN:
           Never show the customer/vendor marketplace homepage to admin.
           Even "/" opens the Admin Dashboard. */}
@@ -4016,24 +4035,20 @@ function App() {
         path="/"
         element={isAdmin ? <AdminDashboard /> : marketplaceHome}
       />
-
       <Route
         path="/admin-dashboard"
         element={isAdmin ? <AdminDashboard /> : marketplaceHome}
       />
-
       {/* CUSTOMER / GENERAL PAGES:
           Admin is blocked from these customer-facing pages. */}
       <Route
         path="/profile"
         element={isAdmin ? <AdminDashboard /> : <ProfilePage />}
       />
-
       <Route
         path="/saved-vendors"
         element={isAdmin ? <AdminDashboard /> : <SavedVendorsPage />}
       />
-
       <Route
         path="/customer-dashboard"
         element={isAdmin ? <AdminDashboard /> : <CustomerDashboard />}
@@ -4042,34 +4057,28 @@ function App() {
         path="/customer-requests"
         element={isAdmin ? <AdminDashboard /> : <CustomerRequests />}
       />
-
       <Route
         path="/booking-conversation/:enquiryId"
         element={isAdmin ? <AdminDashboard /> : <BookingConversationPage />}
       />
-
       <Route
         path="/vendors/:vendorId"
         element={isAdmin ? <AdminDashboard /> : <VendorDetails />}
       />
-
       {/* VENDOR PAGES:
           Admin also stays inside the admin experience. */}
       <Route
         path="/vendor-dashboard"
         element={isAdmin ? <AdminDashboard /> : <VendorDashboard />}
       />
-
       <Route
         path="/vendor-verification"
         element={isAdmin ? <AdminDashboard /> : <VendorVerification />}
       />
-
       <Route
         path="/vendor-profile-setup"
         element={isAdmin ? <AdminDashboard /> : <VendorProfileSetup />}
       />
-
       <Route
         path="/vendor-packages"
         element={
@@ -4077,6 +4086,16 @@ function App() {
             ? <AdminDashboard />
             : currentUser?.role?.toLowerCase() === "vendor"
               ? <VendorPackagesPage />
+              : marketplaceHome
+        }
+      />
+      <Route
+        path="/vendor-calendar"
+        element={
+          isAdmin
+            ? <AdminDashboard />
+            : currentUser?.role?.toLowerCase() === "vendor"
+              ? <VendorCalendarPage />
               : marketplaceHome
         }
       />
@@ -4089,5 +4108,4 @@ function App() {
     </Routes>
   );
 }
-
 export default App;

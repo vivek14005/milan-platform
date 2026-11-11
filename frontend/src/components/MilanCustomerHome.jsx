@@ -1,5 +1,5 @@
 import mandapImage from "../assets/milan-mandap.png";
-
+import { useEffect, useMemo, useState } from "react";
 import "./MilanCustomerHome.css";
 
 const cities = [
@@ -33,6 +33,8 @@ function MilanCustomerHome({
   onSavedVendors,
 
   onRequestVendors,
+
+  onMyBookings,
 
   notifications = [],
 
@@ -93,6 +95,148 @@ function MilanCustomerHome({
   onVendorDetails,
 
 }) {
+  const [vendorRecommendations, setVendorRecommendations] =
+    useState([]);
+
+  const [recommendationsLoading, setRecommendationsLoading] =
+    useState(false);
+  const [weddingDate, setWeddingDate] = useState("");
+
+  const today = new Date(
+    Date.now() - new Date().getTimezoneOffset() * 60000
+  )
+    .toISOString()
+    .slice(0, 10);
+
+  const isPastWeddingDate = Boolean(
+    weddingDate && weddingDate < today
+  );
+
+
+  useEffect(() => {
+
+    const loadRecommendations = async () => {
+      const today = new Date(
+        Date.now() - new Date().getTimezoneOffset() * 60000
+      )
+        .toISOString()
+        .slice(0, 10);
+
+      if (weddingDate && weddingDate < today) {
+        setVendorRecommendations([]);
+        setRecommendationsLoading(false);
+        return;
+      }
+      if (
+        !selectedService ||
+        !state ||
+        !district ||
+        vendorList.length === 0
+      ) {
+        setVendorRecommendations([]);
+        return;
+      }
+
+
+      try {
+        setRecommendationsLoading(true);
+
+        const params = new URLSearchParams({
+          category: selectedService,
+          state,
+          district,
+          limit: "30",
+        });
+
+        if (weddingDate) {
+          params.set("wedding_date", weddingDate);
+        }
+        // Iske baad tumhara existing fetch aur response wala code rahega.
+        const response = await fetch(
+          `/api/vendor-recommendations?${params.toString()}`
+        );
+        const data = await response
+          .json()
+          .catch(() => ({}));
+
+        if (!response.ok) {
+          throw new Error(
+            data.detail ||
+            "Unable to load AI recommendations."
+          );
+        }
+
+        setVendorRecommendations(
+          Array.isArray(data.recommendations)
+            ? data.recommendations
+            : []
+        );
+
+      } catch (error) {
+
+        console.error(
+          "Unable to load AI vendor recommendations:",
+          error
+        );
+
+        setVendorRecommendations([]);
+
+      } finally {
+
+        setRecommendationsLoading(false);
+
+      }
+    };
+
+    loadRecommendations();
+
+  }, [
+    selectedService,
+    state,
+    district,
+    weddingDate,
+    vendorList,
+  ]);
+
+
+  const recommendationMap = useMemo(() => {
+
+    const map = {};
+
+    vendorRecommendations.forEach((item) => {
+
+      const vendorId = Number(
+        item?.vendor?.id
+      );
+
+      if (vendorId) {
+        map[vendorId] = item;
+      }
+
+    });
+
+    return map;
+
+  }, [vendorRecommendations]);
+
+
+  const rankedVendorList = useMemo(() => {
+
+    return [...vendorList].sort((firstVendor, secondVendor) => {
+
+      const firstScore =
+        recommendationMap[Number(firstVendor.id)]
+          ?.ai_match?.match_score ?? -1;
+
+      const secondScore =
+        recommendationMap[Number(secondVendor.id)]
+          ?.ai_match?.match_score ?? -1;
+
+      return secondScore - firstScore;
+
+    });
+
+  }, [vendorList, recommendationMap]);
 
   const exploreNearby = () => {
 
@@ -116,7 +260,7 @@ function MilanCustomerHome({
 
         <a className="milan-logo" href="#home">
 
-          Milan<span>•</span>
+          Milan<span className="milan-wedding-text"> Wedding</span><span>•</span>
 
         </a>
 
@@ -141,6 +285,7 @@ function MilanCustomerHome({
                 <button type="button" onClick={onSavedVendors}>Saved Vendors</button>
 
                 <button type="button" onClick={onRequestVendors}>Request Vendors</button>
+                <button type="button" onClick={onMyBookings}>My Bookings</button>
 
               </div>
 
@@ -498,6 +643,28 @@ function MilanCustomerHome({
 
             </label>
 
+            {/* Wedding Date */}
+            <label>
+              <span>Wedding Date</span>
+              <input
+                type="date"
+                value={weddingDate}
+                min={
+                  new Date(
+                    Date.now() - new Date().getTimezoneOffset() * 60000
+                  )
+                    .toISOString()
+                    .slice(0, 10)
+                }
+                onChange={(event) => {
+                  setWeddingDate(event.target.value);
+                }}
+                aria-label="Wedding date"
+              />
+              <small className="milan-date-hint">
+                Please select a future date.
+              </small>
+            </label>
             <button
 
               type="button"
@@ -637,46 +804,170 @@ function MilanCustomerHome({
             <span>NEAR YOU</span>
 
             <h2>{selectedService ? `${selectedService} professionals.` : "Your selected professionals."}</h2>
+            <p>
+              {selectedService
+                ? recommendationsLoading
+                  ? "Milan AI is ranking the best vendors for you..."
+                  : "Vendors are ranked using location, ratings, packages, verification and profile quality."
+                : "Choose one wedding service above to begin."}
+            </p>
 
-            <p>{selectedService ? "Results use your existing Milan vendor API and selected location." : "Choose one wedding service above to begin."}</p>
+
 
           </div>
+          {isPastWeddingDate && (
+            <p
+              className="milan-result-message"
+              role="alert"
+              style={{ color: "#b42318" }}
+            >
+              Please select today or a future date for your wedding.
+            </p>
+          )}
 
-          {vendorsLoading ? <p className="milan-result-message">Loading vendors...</p> : vendorList.length ? (
+
+          {isPastWeddingDate ? null : vendorsLoading ? (
+            <p className="milan-result-message">
+              Loading vendors...
+            </p>
+          ) : vendorList.length ? (
 
             <div className="milan-vendor-grid">
 
-              {vendorList.map((vendor) => (
+              {rankedVendorList.map((vendor) => {
 
-                <article key={vendor.id}>
+                const recommendation =
+                  recommendationMap[Number(vendor.id)];
 
-                  <span>{vendor.is_verified ? "✓ VERIFIED" : "MILAN VENDOR"}</span>
+                const aiMatch =
+                  recommendation?.ai_match;
 
-                  <h3>{vendor.business_name}</h3>
+                const rating =
+                  recommendation?.rating;
 
-                  <p>{vendor.area ? `${vendor.area}, ` : ""}{vendor.district ? `${vendor.district}, ` : ""}{vendor.state || ""}</p>
+                const pricing =
+                  recommendation?.pricing;
 
-                  {vendor.description && <small>{vendor.description}</small>}
 
-                  <div>
+                return (
 
-                    <button type="button" onClick={() => onToggleSaved(vendor.id)} disabled={savingVendorIds.includes(Number(vendor.id))}>
+                  <article key={vendor.id}>
 
-                      {savedVendorIds.includes(Number(vendor.id)) ? "♥ Saved" : "♡ Save"}
+                    <span>
+                      {vendor.is_verified ? "✓ VERIFIED" : "MILAN VENDOR"}
+                    </span>
 
-                    </button>
+                    {aiMatch && (
+                      <div className="milan-ai-match">
+                        <strong>
+                          ✦ {aiMatch.match_score}% Match
+                        </strong>
 
-                    <button type="button" onClick={() => onVendorDetails(vendor.id)}>View details ↗</button>
+                        <span>
+                          {aiMatch.match_label}
+                        </span>
+                      </div>
+                    )}
+                    {aiMatch?.match_reasons?.length > 0 && (
+                      <div className="milan-ai-reasons">
+                        {aiMatch.match_reasons
+                          .slice(0, 4)
+                          .map((reason) => (
+                            <small key={reason}>
+                              ✓ {reason}
+                            </small>
+                          ))}
+                      </div>
+                    )}
 
-                  </div>
+                    <h3>{vendor.business_name}</h3>
 
-                </article>
+                    <p>{vendor.area ? `${vendor.area}, ` : ""}{vendor.district ? `${vendor.district}, ` : ""}{vendor.state || ""}</p>
 
-              ))}
+                    {rating && (
+
+                      <p className="milan-ai-rating">
+
+                        ★ {rating.average || "New"}
+
+                        {rating.review_count > 0
+
+                          ? ` (${rating.review_count} reviews)`
+
+                          : " vendor"}
+
+                      </p>
+
+                    )}
+
+                    {pricing?.minimum_package_price && (
+
+                      <p className="milan-ai-price">
+
+                        Packages from ₹
+
+                        {Number(
+
+                          pricing.minimum_package_price
+
+                        ).toLocaleString("en-IN")}
+
+                      </p>
+
+                    )}
+
+                    {vendor.description && <small>{vendor.description}</small>}
+
+                    <div>
+
+                      <button type="button" onClick={() => onToggleSaved(vendor.id)} disabled={savingVendorIds.includes(Number(vendor.id))}>
+
+                        {savedVendorIds.includes(Number(vendor.id)) ? "♥ Saved" : "♡ Save"}
+
+                      </button>
+
+                      <button type="button" onClick={() => onVendorDetails(vendor.id)}>View details ↗</button>
+
+                    </div>
+
+                  </article>
+
+                );
+
+              })}
 
             </div>
 
-          ) : <p className="milan-result-message">{selectedService ? "Complete your location above to see available vendors." : "No service selected yet."}</p>}
+          ) : (
+            <div className="milan-result-message">
+              {!selectedService ? (
+                <p>No service selected yet. Please choose a wedding service above.</p>
+              ) : !state || !district ? (
+                <p>Please select your state and district to find wedding vendors.</p>
+              ) : (
+                <div className="milan-no-vendors">
+                  No {selectedService} vendors in {district} yet!
+                  <p>
+                    We're expanding our wedding marketplace and welcoming
+                    {` ${selectedService.toLowerCase()} `}professionals in
+                    {` ${district}, ${state}`}.
+                  </p>
+                  <h4>Are you a wedding service provider?</h4>
+                  <p>
+                    List your business on Milan, showcase your services,
+                    and connect with customers planning their weddings.
+                  </p>
+                  <p>Join Milan and grow your business with us!</p>
+                  <button
+                    type="button"
+                    onClick={onVendorLogin}
+                  >
+                    List Your Business on Milan ↗
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
 
         </section>
 
@@ -849,5 +1140,4 @@ function MilanCustomerHome({
   );
 
 }
-
 export default MilanCustomerHome;

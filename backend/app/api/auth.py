@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 import re
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-
+from pydantic import TypeAdapter, EmailStr, ValidationError
 from app.db.database import get_db
 from app.models.user import User
 from app.schemas.user import (
@@ -39,6 +39,16 @@ def register(
     clean_email = user.email.strip().lower()
     clean_phone = user.phone.strip()
     clean_name = user.full_name.strip()
+     # VALIDATE EMAIL FORMAT
+    try:
+        clean_email = str(
+            TypeAdapter(EmailStr).validate_python(clean_email)
+        ).lower()
+    except ValidationError:
+        raise HTTPException(
+            status_code=400,
+            detail="Please enter a valid email address."
+        )
 
     if not re.fullmatch(r"[0-9]{10}", clean_phone):
         raise HTTPException(

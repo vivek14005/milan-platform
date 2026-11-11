@@ -1,20 +1,25 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-
+from app.api.bookings import router as bookings_router
 import os
 
 from app.db.database import engine, Base
 from app.api.booking_flow import (
     router as booking_flow_router
 )
-
+from app.api.booking_cancellations import (
+    router as booking_cancellations_router
+)
+from app.api.vendor_recommendations import (
+    router as vendor_recommendations_router
+)
 
 # =========================================================
 # MODELS
 # Important: Models must be imported before create_all()
 # =========================================================
-
+from app.models.booking_cancellation import BookingCancellation
 from app.models.user import User
 from app.models.vendor import Vendor
 from app.models.vendor_media import VendorMedia
@@ -33,6 +38,13 @@ from app.models.booking_flow import (
     EnquiryPriceNegotiation,
     EnquiryNegotiationAction,
 )
+from app.models.vendor_calendar import (
+    VendorCalendarDay,
+    VendorCalendarAudit,
+)
+from app.api.vendor_calendar import (
+    router as vendor_calendar_router,
+)
 
 # =========================================================
 # ROUTERS
@@ -42,6 +54,7 @@ from app.api.vendors import router as vendor_router
 from app.api.enquiries import router as enquiry_router
 from app.api.saved_vendors import router as saved_vendors_router
 from app.api.notifications import router as notifications_router
+
 from app.api.booking_payments import router as booking_payments_router
 from app.api.reviews import router as reviews_router
 from app.api.vendor_verification import (
@@ -126,12 +139,16 @@ app.include_router(auth_router)
 app.include_router(vendor_router)
 app.include_router(enquiry_router)
 app.include_router(booking_receipts_router)
+app.include_router(bookings_router)
+app.include_router(vendor_calendar_router)
+app.include_router(vendor_recommendations_router)
 app.include_router(booking_payments_router)
 app.include_router(locations.router)
 app.include_router(saved_vendors_router)
 app.include_router(notifications_router)
 app.include_router(reviews_router)
 app.include_router(vendor_verification_router)
+app.include_router(booking_cancellations_router)
 app.include_router(admin_router)
 app.include_router(vendor_packages_router)
 app.include_router(booking_flow_router)

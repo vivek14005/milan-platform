@@ -1,53 +1,104 @@
-from jose import jwt, JWTError
-from datetime import datetime, timedelta
-from fastapi import HTTPException, Depends
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 import os
+from datetime import datetime, timedelta, timezone
+
+from dotenv import load_dotenv
+from fastapi import Depends, HTTPException
+from fastapi.security import (
+    HTTPAuthorizationCredentials,
+    HTTPBearer,
+)
+from jose import JWTError, jwt
+
+
+# =========================================================
+# LOAD ENVIRONMENT VARIABLES
+# =========================================================
+
+load_dotenv()
+
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
-ALGORITHM = "HS256"
+
+ALGORITHM = os.getenv(
+    "JWT_ALGORITHM",
+    "HS256"
+)
+
+ACCESS_TOKEN_EXPIRE_MINUTES = int(
+    os.getenv(
+        "ACCESS_TOKEN_EXPIRE_MINUTES",
+        "120"
+    )
+)
+
+
+if not SECRET_KEY:
+    raise RuntimeError(
+        "JWT_SECRET_KEY is missing from backend/.env"
+    )
+
 
 security = HTTPBearer()
 
 
-def create_access_token(data: dict, expires_minutes: int = 60):
+# =========================================================
+# CREATE ACCESS TOKEN
+# =========================================================
+
+def create_access_token(
+    data: dict,
+    expires_minutes: int | None = None
+):
     to_encode = data.copy()
 
-    expire = datetime.utcnow() + timedelta(minutes=expires_minutes)
+    token_minutes = (
+        expires_minutes
+        if expires_minutes is not None
+        else ACCESS_TOKEN_EXPIRE_MINUTES
+    )
+
+    expire = (
+        datetime.now(timezone.utc)
+        + timedelta(minutes=token_minutes)
+    )
 
     to_encode.update({
         "exp": expire
     })
 
-    encoded_jwt = jwt.encode(
+    return jwt.encode(
         to_encode,
         SECRET_KEY,
         algorithm=ALGORITHM
     )
 
-    return encoded_jwt
 
+# =========================================================
+# VERIFY ACCESS TOKEN
+# =========================================================
 
 def verify_access_token(token: str):
     try:
-        payload = jwt.decode(
+        return jwt.decode(
             token,
             SECRET_KEY,
             algorithms=[ALGORITHM]
         )
 
-        return payload
-
     except JWTError:
         return None
 
 
+# =========================================================
+# GET CURRENT USER
+# =========================================================
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security)
 ):
-    token = credentials.credentials
-
-    payload = verify_access_token(token)
+    payload = verify_access_token(
+        credentials.credentials
+    )
 
     if payload is None:
         raise HTTPException(
