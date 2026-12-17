@@ -5,21 +5,29 @@ from fastapi import (
     UploadFile,
     File
 )
-
 from sqlalchemy.orm import Session
-
 from pathlib import Path
 import shutil
 import uuid
-
-
+from datetime import datetime, timezone
+from app.models.vendor_subscription import VendorSubscription
 from app.db.database import get_db
 from app.models.vendor import Vendor
 from app.models.vendor_media import VendorMedia
 from app.models.user import User
 from app.schemas.vendor import VendorCreate
 from app.core.security import get_current_user
+from typing import Annotated
+from pydantic import WithJsonSchema
 
+
+PortfolioUploadFile = Annotated[
+    UploadFile,
+    WithJsonSchema({
+        "type": "string",
+        "format": "binary"
+    })
+]
 
 router = APIRouter(
     prefix="/vendors",
@@ -353,26 +361,17 @@ def update_my_vendor_profile(
         }
     }
 
-# =========================================================
-# UPLOAD VENDOR PORTFOLIO
-#
-# POST /vendors/portfolio/upload
-# =========================================================
-
 @router.post("/portfolio/upload")
 def upload_vendor_portfolio(
-    files: list[UploadFile] = File(...),
+    files: list[PortfolioUploadFile] = File(...),
     db: Session = Depends(get_db),
     current_user: dict = Depends(get_current_user)
 ):
-
     user_id = int(current_user.get("sub"))
 
-    vendor = (
-        db.query(Vendor)
-        .filter(Vendor.user_id == user_id)
-        .first()
-    )
+    vendor = db.query(Vendor).filter(
+        Vendor.user_id == user_id
+    ).first()
 
     if not vendor:
         raise HTTPException(
@@ -386,134 +385,113 @@ def upload_vendor_portfolio(
             detail="Please select at least one file"
         )
 
-    vendor_folder = (
-        VENDOR_UPLOAD_ROOT /
-        str(vendor.id)
-    )
+    # Check active subscription
+    now = datetime.now(timezone.utc)
 
-    vendor_folder.mkdir(
-        parents=True,
-        exist_ok=True
-    )
+    active_subscription = db.query(VendorSubscription).filter(
+        VendorSubscription.vendor_id == vendor.id,
+        VendorSubscription.status == "active",
+        VendorSubscription.expires_at > now
+    ).order_by(
+        VendorSubscription.expires_at.desc()
+    ).first()
 
-    uploaded_media = []
+    is_premium = active_subscription is not None
+
+    # Plan restrictions temporarily disabled
+    plan_name = "premium" if is_premium else "free"
+
+    # Validate every file before saving anything
+    validated_files = []
 
     for file in files:
-
-        content_type = file.content_type or ""
-
-        # -----------------------------------------
-        # Determine media type
-        # -----------------------------------------
+        content_type = (file.content_type or "").lower()
 
         if content_type in ALLOWED_IMAGE_TYPES:
-
             media_type = "image"
 
         elif content_type in ALLOWED_VIDEO_TYPES:
-
             media_type = "video"
 
         else:
-
             raise HTTPException(
                 status_code=400,
-                detail=(
-                    f"Unsupported file type: "
-                    f"{file.filename}"
-                )
+                detail=f"Unsupported file type: {file.filename}"
             )
 
-        # -----------------------------------------
-        # Original file extension
-        # -----------------------------------------
+        file.file.seek(0)
 
-        original_filename = (
-            file.filename
-            or "media"
-        )
+        validated_files.append((file, media_type))
 
-        extension = Path(
-            original_filename
-        ).suffix.lower()
+    vendor_folder = VENDOR_UPLOAD_ROOT / str(vendor.id)
+    vendor_folder.mkdir(parents=True, exist_ok=True)
 
-        # -----------------------------------------
-        # Unique filename
-        # -----------------------------------------
+    uploaded_media = []
+    saved_paths = []
 
-        unique_filename = (
-            f"{uuid.uuid4().hex}{extension}"
-        )
+    try:
+        for file, media_type in validated_files:
+            original_filename = file.filename or "media"
+            extension = Path(original_filename).suffix.lower()
 
-        file_path = (
-            vendor_folder /
-            unique_filename
-        )
+            unique_filename = f"{uuid.uuid4().hex}{extension}"
+            file_path = vendor_folder / unique_filename
 
-        # -----------------------------------------
-        # Save actual file
-        # -----------------------------------------
+            with open(file_path, "wb") as buffer:
+                shutil.copyfileobj(file.file, buffer)
 
-        try:
+            saved_paths.append(file_path)
 
-            with open(
-                file_path,
-                "wb"
-            ) as buffer:
-
-                shutil.copyfileobj(
-                    file.file,
-                    buffer
-                )
-
-        except Exception:
-
-            raise HTTPException(
-                status_code=500,
-                detail=(
-                    f"Could not save "
-                    f"{original_filename}"
-                )
+            file_url = (
+                f"/uploads/vendors/{vendor.id}/{unique_filename}"
             )
 
-        finally:
+            new_media = VendorMedia(
+                vendor_id=vendor.id,
+                media_type=media_type,
+                file_url=file_url
+            )
 
+            db.add(new_media)
+            db.flush()
+
+            uploaded_media.append({
+                "id": new_media.id,
+                "vendor_id": vendor.id,
+                "media_type": media_type,
+                "file_url": file_url
+            })
+
+        db.commit()
+
+    except Exception:
+        db.rollback()
+
+        for path in saved_paths:
+            if path.exists():
+                path.unlink()
+
+        raise HTTPException(
+            status_code=500,
+            detail="Portfolio upload failed. Please try again."
+        )
+
+    finally:
+        for file in files:
             file.file.close()
-
-        # -----------------------------------------
-        # URL saved in database
-        # -----------------------------------------
-
-        file_url = (
-            f"/uploads/vendors/"
-            f"{vendor.id}/"
-            f"{unique_filename}"
-        )
-
-        new_media = VendorMedia(
-            vendor_id=vendor.id,
-            media_type=media_type,
-            file_url=file_url
-        )
-
-        db.add(new_media)
-        db.flush()
-
-        uploaded_media.append({
-            "id": new_media.id,
-            "vendor_id": vendor.id,
-            "media_type": media_type,
-            "file_url": file_url
-        })
-
-    db.commit()
 
     return {
         "message": "Portfolio media uploaded successfully",
         "count": len(uploaded_media),
-        "media": uploaded_media
+        "media": uploaded_media,
+        "plan": plan_name,
+        "limits": {
+            "max_images": None,
+            "max_videos": None,
+            "max_image_size_mb": None,
+            "max_video_size_mb": None
+        }
     }
-
 
 # =========================================================
 # GET MY PORTFOLIO
@@ -656,17 +634,15 @@ def delete_vendor_portfolio_media(
 # GET /vendors/{vendor_id}/media
 # =========================================================
 
+
 @router.get("/{vendor_id}/media")
 def get_vendor_portfolio(
     vendor_id: int,
     db: Session = Depends(get_db)
 ):
-
     vendor = (
         db.query(Vendor)
-        .filter(
-            Vendor.id == vendor_id
-        )
+        .filter(Vendor.id == vendor_id)
         .first()
     )
 
@@ -676,11 +652,32 @@ def get_vendor_portfolio(
             detail="Vendor not found"
         )
 
-    media = (
+    # Check whether Premium subscription is active
+    now = datetime.now(timezone.utc)
+
+    active_subscription = (
+        db.query(VendorSubscription)
+        .filter(
+            VendorSubscription.vendor_id == vendor.id,
+            VendorSubscription.status == "active",
+            VendorSubscription.expires_at > now
+        )
+        .order_by(
+            VendorSubscription.expires_at.desc()
+        )
+        .first()
+    )
+
+    is_premium = active_subscription is not None
+
+    # Public portfolio restrictions temporarily disabled
+    plan_name = "premium" if is_premium else "free"
+
+    # Fetch all media, newest first
+    all_media = (
         db.query(VendorMedia)
         .filter(
-            VendorMedia.vendor_id
-            == vendor_id
+            VendorMedia.vendor_id == vendor.id
         )
         .order_by(
             VendorMedia.id.desc()
@@ -688,20 +685,31 @@ def get_vendor_portfolio(
         .all()
     )
 
-    return {
-        "count": len(media),
-        "vendor_id": vendor.id,
+    visible_media = []
 
-        "media": [
-            {
-                "id": item.id,
-                "vendor_id": item.vendor_id,
-                "media_type": item.media_type,
-                "file_url": item.file_url,
-                "created_at": item.created_at
-            }
-            for item in media
-        ]
+    for item in all_media:
+        if item.media_type not in ("image", "video"):
+            continue
+
+        visible_media.append({
+            "id": item.id,
+            "vendor_id": item.vendor_id,
+            "media_type": item.media_type,
+            "file_url": item.file_url,
+            "created_at": item.created_at
+        })
+
+    return {
+        "vendor_id": vendor.id,
+        "plan": plan_name,
+        "count": len(visible_media),
+        "total_uploaded": len(all_media),
+        "hidden_count": len(all_media) - len(visible_media),
+        "limits": {
+            "max_images": None,
+            "max_videos": None
+        },
+        "media": visible_media
     }
 
 

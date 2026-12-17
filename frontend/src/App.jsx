@@ -1381,11 +1381,11 @@ function App() {
     const items = Array.isArray(media) ? media : [];
 
     setVendorShowcasePhotos(
-      items.filter((item) => item?.media_type === "image").slice(0, 8)
+      items.filter((item) => item?.media_type === "image")
     );
 
     setVendorShowcaseVideos(
-      items.filter((item) => item?.media_type === "video").slice(0, 4)
+      items.filter((item) => item?.media_type === "video")
     );
   };
 
@@ -1464,26 +1464,9 @@ function App() {
       return;
     }
 
-    const existingCount =
-      expectedType === "image"
-        ? vendorShowcasePhotos.length
-        : vendorShowcaseVideos.length;
-
-    const maxCount = expectedType === "image" ? 8 : 4;
-    const remainingSlots = Math.max(maxCount - existingCount, 0);
-
-    if (remainingSlots === 0) {
-      setVendorPortfolioError(
-        expectedType === "image"
-          ? "You can keep up to 8 portfolio photos."
-          : "You can keep up to 4 portfolio videos."
-      );
-      return;
-    }
-
     const formData = new FormData();
 
-    files.slice(0, remainingSlots).forEach((file) => {
+    files.forEach((file) => {
       formData.append("files", file);
     });
 

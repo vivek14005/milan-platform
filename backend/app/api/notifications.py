@@ -1,3 +1,4 @@
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
@@ -7,9 +8,26 @@ from app.models.notifications import Notification
 from app.models.user import User
 from app.core.security import get_current_user
 
-
 router = APIRouter(prefix="/notifications", tags=["Notifications"])
 
+# Subscription notifications temporarily hidden.
+SUBSCRIPTION_NOTIFICATIONS_ENABLED = False
+
+SUBSCRIPTION_NOTIFICATION_TYPES = (
+    "subscription_expired",
+    "subscription_expiry_reminder",
+)
+
+def notification_visibility_filter():
+    if SUBSCRIPTION_NOTIFICATIONS_ENABLED:
+        return True
+
+    return or_(
+        Notification.notification_type.is_(None),
+        Notification.notification_type.notin_(
+            SUBSCRIPTION_NOTIFICATION_TYPES
+        )
+    )
 
 def get_logged_in_user(current_user: dict, db: Session):
     user_id = int(current_user.get("sub"))
@@ -20,7 +38,6 @@ def get_logged_in_user(current_user: dict, db: Session):
         raise HTTPException(status_code=404, detail="User not found")
 
     return user
-
 
 def notification_owner_filter(user: User):
     role = str(user.role).strip().lower()
@@ -36,7 +53,6 @@ def notification_owner_filter(user: User):
     # Vendor and admin use generic recipient_user_id.
     return Notification.recipient_user_id == user.id
 
-
 @router.get("")
 def get_notifications(
     db: Session = Depends(get_db),
@@ -46,7 +62,10 @@ def get_notifications(
 
     notifications = (
         db.query(Notification)
-        .filter(notification_owner_filter(user))
+        .filter(
+            notification_owner_filter(user),
+            notification_visibility_filter()
+        )
         .order_by(Notification.id.desc())
         .all()
     )
@@ -59,7 +78,6 @@ def get_notifications(
         "notifications": notifications
     }
 
-
 @router.put("/read-all")
 def mark_all_notifications_read(
     db: Session = Depends(get_db),
@@ -71,6 +89,7 @@ def mark_all_notifications_read(
         db.query(Notification)
         .filter(
             notification_owner_filter(user),
+            notification_visibility_filter(),
             Notification.is_read == False
         )
         .all()
@@ -86,7 +105,6 @@ def mark_all_notifications_read(
         "updated_count": len(notifications)
     }
 
-
 @router.put("/{notification_id}/read")
 def mark_notification_read(
     notification_id: int,
@@ -99,7 +117,8 @@ def mark_notification_read(
         db.query(Notification)
         .filter(
             Notification.id == notification_id,
-            notification_owner_filter(user)
+            notification_owner_filter(user),
+            notification_visibility_filter()
         )
         .first()
     )

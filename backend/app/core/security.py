@@ -14,7 +14,10 @@ from jose import JWTError, jwt
 # LOAD ENVIRONMENT VARIABLES
 # =========================================================
 
-load_dotenv()
+from pathlib import Path
+
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
+load_dotenv(dotenv_path=ENV_FILE)
 
 
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
